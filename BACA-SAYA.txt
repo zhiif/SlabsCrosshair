@@ -1,4 +1,4 @@
-Slabs Crosshair v1.0.0
+Slabs Crosshair v1.0.1
 Overlay Crosshair Presisi & Ringan untuk Windows (Native Rust + Win32)
 
 Fitur Utama:

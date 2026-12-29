@@ -46,7 +46,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use wry::WebViewBuilder;
 
-const APP_VERSION: &str = "1.0.0";
+const APP_VERSION: &str = "1.0.1";
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 #[derive(Debug, Clone)]

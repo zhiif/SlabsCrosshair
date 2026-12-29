@@ -3,16 +3,16 @@
 
 ;@Ahk2Exe-SetName Slabs Crosshair Setup
 ;@Ahk2Exe-SetDescription Slabs Crosshair Setup Installer
-;@Ahk2Exe-SetVersion 1.0.0.0
-;@Ahk2Exe-SetProductVersion 1.0.0.0
+;@Ahk2Exe-SetVersion 1.0.1.0
+;@Ahk2Exe-SetProductVersion 1.0.1.0
 ;@Ahk2Exe-SetCompanyName Silentia Labs
-;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
-;@Ahk2Exe-SetOrigFilename SlabsCrosshair-Setup-v1.0.0.exe
+;@Ahk2Exe-SetCopyright Copyright ï¿½ 2026 Silentia Labs
+;@Ahk2Exe-SetOrigFilename SlabsCrosshair-Setup-v1.0.1.exe
 
 #Include "..\lib\WebView2.ahk"
 #Include "..\src\Json.ahk"
 
-global APP_VER := "1.0.0"
+global APP_VER := "1.0.1"
 global tempRoot := A_Temp "\SlabsCrosshairSetup_" A_TickCount
 DirCreate(tempRoot)
 

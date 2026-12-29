@@ -312,7 +312,7 @@
             </div>
             <div>
               <div class="brand-name">Slabs Crosshair</div>
-              <div class="brand-ver">v1.0.0</div>
+              <div class="brand-ver">v1.0.1</div>
             </div>
           </div>
 
@@ -805,7 +805,7 @@
                 <img src="http://app.localhost/logo.png" alt="SC" style="width:100%; height:100%; object-fit:contain;" />
               </div>
               <div style="min-width:0; flex:1;">
-                <div class="about-mono">SLABS CROSSHAIR • V1.0.0 • WIN-X64</div>
+                <div class="about-mono">SLABS CROSSHAIR • V1.0.1 • WIN-X64</div>
                 <div style="font-size:17px; font-weight:700; margin-top:2px;">Slabs Crosshair</div>
                 <div style="font-size:12px; color:var(--muted);" data-i18n="aboutSub">Overlay Crosshair Presisi &amp; Ringan untuk PC</div>
                 <div class="about-mono" style="margin-top:5px; display:flex; align-items:center; gap:8px;">
@@ -879,7 +879,7 @@
                 <span class="badge-sm">Win32 API</span>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="badge-sm" style="font-family:Consolas,monospace;">v1.0.0</span>
+                <span class="badge-sm" style="font-family:Consolas,monospace;">v1.0.1</span>
                 <button id="btnCheckUpdate" class="btn btn-sm" type="button" data-i18n="checkUpdateBtn">Cek Update</button>
               </div>
             </div>
@@ -1026,7 +1026,7 @@
           af3T: "Multi-Monitor & X/Y/Z", af3D: "Pilih monitor, geser dengan tombol panah, pilih di layar, & hotkey instan.",
           aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update", checkingBtn: "Mengecek...",
           donateModalTitle: "Traktir Americano ☕", donateModalBody: "Slabs Crosshair dibuat gratis dan tanpa iklan agar pengalaman gaming Anda lebih nyaman. Jika aplikasi ini membantu, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek lainnya!", donateClose: "Tutup",
-          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Anda sudah menggunakan Slabs Crosshair versi terbaru (v1.0.0).",
+          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Anda sudah menggunakan Slabs Crosshair versi terbaru (v1.0.1).",
           updateAvailT: "Update Tersedia!", updateAvailMsg: "Versi baru v{latest} tersedia (saat ini v{current}). Unduh dan pasang otomatis sekarang?",
           updateErrT: "Info Update", updateErrD: "Versi saat ini: v{current}. Halaman rilis belum tersedia atau tidak ada koneksi internet. Cek profil GitHub?",
           updateNowBtn: "Update & Restart", openWebBtn: "Buka GitHub ↗", cancelBtn: "Batal",
@@ -1082,7 +1082,7 @@
           af3T: "Multi-Monitor & X/Y/Z", af3D: "Select monitor, arrow-key nudge, pick on screen, & instant toggle.",
           aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update", checkingBtn: "Checking...",
           donateModalTitle: "Buy Me an Americano ☕", donateModalBody: "Slabs Crosshair is free and ad-free. If it helps your gaming, consider supporting development with an Americano!", donateClose: "Close",
-          updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Slabs Crosshair (v1.0.0).",
+          updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Slabs Crosshair (v1.0.1).",
           updateAvailT: "Update Available!", updateAvailMsg: "New version v{latest} is available (current v{current}). Download and install automatically now?",
           updateErrT: "Update Info", updateErrD: "Current version: v{current}. Release page is unavailable or there is no internet connection. Open GitHub profile?",
           updateNowBtn: "Update & Restart", openWebBtn: "Open GitHub ↗", cancelBtn: "Cancel",
@@ -1538,7 +1538,7 @@
         const btn = document.getElementById("btnCheckUpdate");
         btn.disabled = false;
         btn.textContent = t.checkUpdateBtn;
-        const curVer = "1.0.0";
+        const curVer = "1.0.1";
         if (!res || !res.ok) {
           openUpdateModal(t.updateErrT, t.updateErrD.replace("{current}", curVer), [
             { label: t.cancelBtn, onClick: closeUpdateModal },
@@ -1570,7 +1570,7 @@
       };
       window.__onRustUpdateFailed = (msg) => {
         const t = getT();
-        openUpdateModal(t.updateErrT, msg || t.updateErrD.replace("{current}", "1.0.0"), [
+        openUpdateModal(t.updateErrT, msg || t.updateErrD.replace("{current}", "1.0.1"), [
           { label: "OK", primary: true, onClick: closeUpdateModal }
         ]);
       };

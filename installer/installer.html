@@ -127,10 +127,10 @@
     <div id="titlebar" class="titlebar">
       <div class="title-left">
         <span class="title-dot"></span>
-        <span id="titleVersion">Slabs Crosshair Setup • v1.0.0</span>
+        <span id="titleVersion">Slabs Crosshair Setup ï¿½ v1.0.1</span>
       </div>
       <div class="win-btns">
-        <button id="minBtn" class="win-btn" title="Minimize">—</button>
+        <button id="minBtn" class="win-btn" title="Minimize">ï¿½</button>
         <button id="closeBtn" class="win-btn close" title="Tutup">?</button>
       </div>
     </div>
@@ -141,7 +141,7 @@
           <div class="brand-logo"><img src="logo.png" alt="TK" /></div>
           <div>
             <div class="brand-title">Slabs Crosshair</div>
-            <div class="brand-sub">Overlay Crosshair Ringan • Windows x64</div>
+            <div class="brand-sub">Overlay Crosshair Ringan ï¿½ Windows x64</div>
           </div>
         </div>
         <span class="creator-tag">by Silentia Labs</span>
@@ -189,7 +189,7 @@
         </div>
 
         <div class="footer">
-          <span id="footNote" class="foot-note">Lisensi GNU GPL v2 • Aplikasi Standalone (Windows x64)</span>
+          <span id="footNote" class="foot-note">Lisensi GNU GPL v2 ï¿½ Aplikasi Standalone (Windows x64)</span>
           <button id="switchFullBtn" class="link-btn hidden">Ubah lokasi / opsi shortcut</button>
           <button id="installBtn" class="btn btn-primary">Install Sekarang ?</button>
         </div>
@@ -220,7 +220,7 @@
             <div class="done-hero">
               <div class="done-check">?</div>
               <div>
-                <div id="doneTitle" style="font-size:14.5px; font-weight:700; color:#fff;">Slabs Crosshair v1.0.0 Berhasil Dipasang!</div>
+                <div id="doneTitle" style="font-size:14.5px; font-weight:700; color:#fff;">Slabs Crosshair v1.0.1 Berhasil Dipasang!</div>
                 <div class="label-sub" style="margin-top:3px;">Aplikasi siap digunakan. Pengaturan Anda akan tersimpan otomatis.</div>
               </div>
             </div>
@@ -265,7 +265,7 @@
         el("doneTitle").textContent = `Slabs Crosshair v${appVer} Berhasil Diperbarui!`;
       } else {
         el("installBtn").textContent = "Install Sekarang ?";
-        el("doneTitle").textContent = `Slabs Crosshair v${appVer || "1.0.0"} Berhasil Dipasang!`;
+        el("doneTitle").textContent = `Slabs Crosshair v${appVer || "1.0.1"} Berhasil Dipasang!`;
       }
     }
 
@@ -275,7 +275,7 @@
     el("minBtn").onclick = () => send({ action: "min" });
     el("closeBtn").onclick = () => send({ action: "close" });
     el("browseBtn").onclick = () => send({ action: "browse" });
-    el("switchFullBtn").onclick = () => setQuickUpdateMode(false, "", el("titleVersion").dataset.ver || "1.0.0");
+    el("switchFullBtn").onclick = () => setQuickUpdateMode(false, "", el("titleVersion").dataset.ver || "1.0.1");
     el("installBtn").onclick = () => {
       showStep(2);
       send({
@@ -291,8 +291,8 @@
       const m = e.data;
       if (!m || !m.type) return;
       if (m.type === "init") {
-        const ver = m.appVer || "1.0.0";
-        el("titleVersion").textContent = `Slabs Crosshair Setup • v${ver}`;
+        const ver = m.appVer || "1.0.1";
+        el("titleVersion").textContent = `Slabs Crosshair Setup ï¿½ v${ver}`;
         el("titleVersion").dataset.ver = ver;
         el("installPath").value = m.defaultDir;
         if (m.isAutoUpdate) {

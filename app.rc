@@ -12,12 +12,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Silentia Labs\0"
       VALUE "FileDescription", "Slabs Crosshair — Overlay Crosshair Ringan\0"
-      VALUE "FileVersion", "1.0.0.0\0"
+      VALUE "FileVersion", "1.0.1.0\0"
       VALUE "InternalName", "Crosshair\0"
       VALUE "LegalCopyright", "Copyright (C) 2026 Silentia Labs\0"
       VALUE "OriginalFilename", "SlabsCrosshair.exe\0"
       VALUE "ProductName", "Slabs Crosshair\0"
-      VALUE "ProductVersion", "1.0.0\0"
+      VALUE "ProductVersion", "1.0.1\0"
     END
   END
   BLOCK "VarFileInfo"
