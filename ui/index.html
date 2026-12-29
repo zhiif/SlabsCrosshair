@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slabs Crosshair</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #000000;
+      --panel: #070709;
+      --sub: #0f0f13;
+      --border: #202028;
+      --text: #f4f4f5;
+      --muted: #8b8b96;
+      --accent: #ffffff;
+      --accent-dark: #d4d4d8;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(255, 255, 255, 0.08);
+      --accent-border: rgba(255, 255, 255, 0.22);
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+    [data-theme="light"] {
+      --bg: #f4f4f5;
+      --panel: #ffffff;
+      --sub: #f4f4f6;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #18181b;
+      --accent-dark: #27272a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(24, 24, 27, 0.08);
+      --accent-border: rgba(24, 24, 27, 0.22);
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px; user-select: none;
+    }
+
+    #appWindow {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      background: var(--bg); border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .titlebar {
+      height: 36px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 0 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .titlebar-drag { display: flex; align-items: center; gap: 8px; flex: 1; height: 100%; cursor: default; }
+    .title-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: 0.2s; }
+    .title-dot.running { background: var(--ok); box-shadow: 0 0 8px rgba(74, 222, 128, 0.7); }
+    .title-text { font-size: 12px; font-weight: 700; color: var(--text); }
+    .win-controls { display: flex; gap: 4px; }
+    .win-btn {
+      width: 28px; height: 26px; border: none; border-radius: 6px;
+      background: transparent; color: var(--muted); cursor: pointer;
+      display: grid; place-items: center; font-size: 12px; transition: 0.15s;
+    }
+    .win-btn:hover { background: var(--sub); color: var(--text); }
+    .win-btn.close:hover { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
+
+    .app-body { flex: 1; min-height: 0; display: flex; padding: 12px; gap: 12px; }
+
+    .sidebar {
+      width: 190px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: #09090b; border: 1px solid var(--accent-border);
+      display: grid; place-items: center; color: var(--text); padding: 4px;
+    }
+    .brand-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .brand-ver { font-size: 11px; color: var(--muted); }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.15s;
+    }
+    .nav-btn:hover { background: var(--sub); color: var(--text); }
+    .nav-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+    .nav-btn.active svg { opacity: 1; }
+
+    .sidebar-foot { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .status-card {
+      padding: 10px 11px; border-radius: 10px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; transition: 0.15s;
+    }
+    .status-card:hover { border-color: var(--accent-border); }
+    .stat-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+    .stat-val { font-family: Consolas, monospace; font-weight: 700; color: var(--text); }
+    .stat-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .stat-pill.running { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.4); color: var(--ok); }
+    .hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+    .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+    .view { display: none; height: 100%; width: 100%; min-width: 0; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; }
+
+    .panel {
+      flex: 1; min-height: 0;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .panel-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .scroll-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+    .scroll-body::-webkit-scrollbar { width: 5px; }
+    .scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    .sub-box {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .sub-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11.5px; color: var(--muted); font-weight: 500; display: flex; justify-content: space-between; }
+
+    .inp, .sel {
+      width: 100%; height: 31px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      padding: 0 10px; font-size: 12px; outline: none; transition: 0.15s;
+    }
+    .sel {
+      appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 26px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8b96' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+    }
+    .inp:focus, .sel:focus { border-color: var(--accent-border); }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .btn {
+      height: 31px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-sm { height: 27px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+
+    .seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); gap: 3px; }
+    .seg button {
+      flex: 1; padding: 5px 10px; border-radius: 6px; border: none;
+      background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+    .seg button.active { background: var(--accent); color: var(--accent-fg); }
+
+    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw { position: absolute; inset: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: 0.18s; }
+    .slider-sw::before {
+      content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+      border-radius: 50%; background: var(--text); transition: 0.18s;
+    }
+    .switch input:checked + .slider-sw { background: var(--accent); }
+    .switch input:checked + .slider-sw::before { transform: translateX(16px); background: var(--accent-fg); }
+
+    /* Crosshair Live Preview & Color Swatches */
+    .preview-row { display: grid; grid-template-columns: 118px 1fr; gap: 12px; align-items: center; }
+    .preview-box {
+      width: 118px; height: 118px; border-radius: 12px;
+      background: radial-gradient(circle, #18181f 0%, #09090d 100%);
+      border: 1px solid var(--border);
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .swatches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+      cursor: pointer; transition: 0.12s;
+    }
+    .swatch.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .color-inp { width: 32px; height: 26px; border: 1px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; padding: 0; }
+
+    .nudge-pad { display: inline-flex; align-items: center; gap: 4px; }
+    .opt-tile {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border);
+      font-size: 11.5px; cursor: pointer; transition: 0.15s; min-height: 32px;
+    }
+    .opt-tile:hover { border-color: var(--accent-border); }
+    .opt-tile input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+
+    /* Preset Grid */
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preset-card {
+      padding: 10px; border-radius: 10px; background: var(--sub); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; transition: 0.15s;
+      color: var(--text);
+    }
+    .preset-card:hover { border-color: var(--accent-border); }
+    .preset-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .preset-thumb {
+      width: 40px; height: 40px; border-radius: 8px; background: #09090b; border: 1px solid var(--border);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    /* Guide, Settings & About */
+    .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; overflow-y: auto; padding-right: 2px; }
+    .guide-grid::-webkit-scrollbar { width: 5px; }
+    .guide-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    .guide-card { padding: 11px 12px; border-radius: 10px; background: var(--sub); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
+    .guide-card-title { font-size: 12px; font-weight: 700; color: var(--accent); }
+    .guide-card p { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+    .setting-list { display: flex; flex-direction: column; gap: 8px; }
+    .setting-row {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    label.setting-row:hover { border-color: var(--accent-border); }
+    .setting-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .setting-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .badge-sm { font-size: 10.5px; padding: 2px 7px; border-radius: 6px; font-weight: 600; background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
+    .badge-sm.ok { color: var(--ok); border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.1); }
+
+    .about-top { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .about-avatar { width: 56px; height: 56px; border-radius: 12px; flex-shrink: 0; background: var(--sub); border: 1px solid var(--border); display: grid; place-items: center; padding: 6px; }
+    .about-mono { font-family: Consolas, monospace; font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
+    .about-section { padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .about-label { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .matrix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .matrix-card { padding: 9px 10px; border-radius: 9px; background: var(--sub); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+
+    .banner {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: none; place-items: center; padding: 20px;
+    }
+    .banner.show { display: grid; }
+    .banner-card {
+      background: var(--panel); border: 1px solid var(--accent-border);
+      border-radius: 14px; padding: 20px 24px; max-width: 380px; text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .banner-card h3 { font-size: 14px; font-weight: 700; }
+    .banner-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .app-list { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow-y: auto; text-align: left; }
+    .app-item {
+      padding: 8px 10px; border-radius: 8px; background: var(--sub); border: 1px solid var(--border);
+      cursor: pointer; display: flex; flex-direction: column; gap: 2px; color: var(--text); text-align: left;
+    }
+    .app-item:hover { border-color: var(--accent-border); }
+  </style>
+</head>
+<body>
+  <div id="appWindow">
+    <div class="titlebar">
+      <div class="titlebar-drag" id="titleDrag">
+        <span class="title-dot running" id="titleDot"></span>
+        <span class="title-text">Slabs Crosshair</span>
+      </div>
+      <div class="win-controls">
+        <button class="win-btn" id="minBtn" title="Minimize">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="win-btn close" id="closeBtn" data-i18n-title="hideToTray" title="Sembunyikan ke Tray">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-body">
+      <aside class="sidebar">
+        <div>
+          <div class="brand">
+            <div class="brand-icon">
+              <img src="http://app.localhost/logo.png" alt="SC" style="width:100%; height:100%; object-fit:contain;" />
+            </div>
+            <div>
+              <div class="brand-name">Slabs Crosshair</div>
+              <div class="brand-ver">v1.0.0</div>
+            </div>
+          </div>
+
+          <nav class="nav">
+            <button class="nav-btn active" data-tab="editor" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+              <span data-i18n="navEditor">Crosshair</span>
+            </button>
+            <button class="nav-btn" data-tab="presets" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <span data-i18n="navPresets">Preset</span>
+            </button>
+            <button class="nav-btn" data-tab="hotkeys" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6.01" y2="10"/><line x1="10" y1="10" x2="10.01" y2="10"/><line x1="14" y1="10" x2="14.01" y2="10"/><line x1="18" y1="10" x2="18.01" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+              <span data-i18n="navHotkeys">Tombol Pintas</span>
+            </button>
+            <button class="nav-btn" data-tab="guide" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span data-i18n="navGuide">Panduan</span>
+            </button>
+            <button class="nav-btn" data-tab="settings" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span data-i18n="navSettings">Pengaturan</span>
+            </button>
+            <button class="nav-btn" data-tab="about" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span data-i18n="navAbout">Tentang</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-foot">
+          <div class="status-card" id="sideToggleBtn">
+            <div class="stat-row">
+              <span data-i18n="statusLabel">Status</span>
+              <span id="sideStatus" class="stat-pill running">Aktif</span>
+            </div>
+            <div class="stat-row">
+              <span>Hotkey</span>
+              <span id="sideHotkey" class="stat-val">F7</span>
+            </div>
+            <div class="stat-row">
+              <span>Monitor</span>
+              <span id="sideMonitor" class="stat-val">#1</span>
+            </div>
+            <div class="stat-row">
+              <span data-i18n="posLabel">Posisi</span>
+              <span id="sidePos" class="stat-val">0, 0</span>
+            </div>
+          </div>
+          <div class="hint">by <b>Silentia Labs</b></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- TAB 1: EDITOR -->
+        <section class="view active" id="view-editor">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="edTitle">Pengaturan Crosshair</div>
+                <div class="panel-sub" data-i18n="edSub">Atur bentuk, warna, ukuran, monitor, dan posisi crosshair secara langsung.</div>
+              </div>
+              <div class="panel-actions">
+                <button id="resetCfgBtn" class="btn" type="button" data-i18n="resetCfgBtn">Reset</button>
+                <button id="uploadCustomBtn" class="btn" type="button" data-i18n="uploadBtn">Upload Gambar</button>
+                <button id="mainToggleBtn" class="btn btn-primary" type="button">● Aktif (F7)</button>
+              </div>
+            </div>
+
+            <div class="scroll-body">
+              <div class="sub-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+                  <span class="sub-title" data-i18n="profileLbl">Tampilan &amp; Slot Profil</span>
+                  <div class="seg" id="profileSeg" style="width:225px;">
+                    <button data-prof="0" class="active" type="button">Profil 1</button>
+                    <button data-prof="1" type="button">Profil 2</button>
+                    <button data-prof="2" type="button">Profil 3</button>
+                  </div>
+                </div>
+                <div class="preview-row">
+                  <div class="preview-box" id="livePreview"></div>
+                  <div style="display:flex; flex-direction:column; gap:9px;">
+                    <div class="grid-2">
+                      <div class="field">
+                        <label data-i18n="shapeLbl">Bentuk Crosshair</label>
+                        <select id="cStyle" class="sel">
+                          <option value="cross">Plus (+)</option>
+                          <option value="dot">Titik (Dot)</option>
+                          <option value="circle">Lingkaran</option>
+                          <option value="circle_cross">Lingkaran + Plus</option>
+                          <option value="t_shape">Huruf T</option>
+                          <option value="x_mark">Silang (X)</option>
+                          <option value="bracket">Siku Target [ ]</option>
+                          <option value="custom">Gambar Sendiri (Custom)</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label><span data-i18n="opacityLbl">Transparansi</span><b id="vOpacity" style="color:var(--text);">100%</b></label>
+                        <input id="cOpacity" type="range" min="10" max="100" value="100" />
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label data-i18n="colorLbl">Warna Crosshair</label>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <div class="swatches">
+                          <input id="cColor" class="color-inp" type="color" value="#00FF88" />
+                          <button class="swatch" data-col="#00FF88" style="background:#00FF88;" type="button" title="Hijau FPS"></button>
+                          <button class="swatch" data-col="#00E5FF" style="background:#00E5FF;" type="button" title="Cyan"></button>
+                          <button class="swatch" data-col="#FFFFFF" style="background:#FFFFFF;" type="button" title="Putih"></button>
+                          <button class="swatch" data-col="#FF3B5C" style="background:#FF3B5C;" type="button" title="Merah"></button>
+                          <button class="swatch" data-col="#FFE600" style="background:#FFE600;" type="button" title="Kuning"></button>
+                          <button class="swatch" data-col="#FF4DFF" style="background:#FF4DFF;" type="button" title="Pink"></button>
+                        </div>
+                        <label class="opt-tile" style="min-height:28px; padding:4px 9px; gap:8px;">
+                          <span data-i18n="customTintLbl">Warnai Gambar Custom</span>
+                          <input id="cCustomTint" type="checkbox" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <div class="sub-title" data-i18n="sizeSec">Ukuran &amp; Detail</div>
+                <div class="grid-3">
+                  <div class="field">
+                    <label><span data-i18n="sizeLbl">Ukuran / Panjang</span><b id="vSize" style="color:var(--text);">8</b></label>
+                    <input id="cSize" type="range" min="2" max="42" value="8" />
+                  </div>
+                  <div class="field">
+                    <label><span data-i18n="thickLbl">Ketebalan</span><b id="vThick" style="color:var(--text);">2</b></label>
+                    <input id="cThickness" type="range" min="1" max="12" value="2" />
+                  </div>
+                  <div class="field">
+                    <label><span data-i18n="gapLbl">Jarak Tengah</span><b id="vGap" style="color:var(--text);">4</b></label>
+                    <input id="cGap" type="range" min="0" max="30" value="4" />
+                  </div>
+                </div>
+                <div class="grid-2" style="gap:8px;">
+                  <div class="opt-tile" style="cursor:default;">
+                    <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
+                      <input id="cDot" type="checkbox" />
+                      <span data-i18n="centerDotLbl">Titik Tengah</span>
+                    </label>
+                    <div style="display:inline-flex; align-items:center; gap:5px; color:var(--muted);">
+                      <span data-i18n="dotSizeLbl">Ukuran:</span>
+                      <input id="cDotSize" class="inp" type="number" min="1" max="16" value="2" style="width:48px; height:22px; padding:0 6px; text-align:center;" />
+                    </div>
+                  </div>
+                  <label class="opt-tile">
+                    <span data-i18n="outlineLbl">Garis Tepi Hitam</span>
+                    <input id="cOutline" type="checkbox" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span class="sub-title" data-i18n="posSec">Monitor, Posisi &amp; Perilaku Game</span>
+                  <div style="display:flex; gap:6px;">
+                    <button id="refreshMonBtn" class="btn btn-sm" type="button" data-i18n="refreshMonBtn">Scan Monitor</button>
+                    <button id="pickScreenBtn" class="btn btn-sm btn-primary" type="button" data-i18n="pickScreenBtn">Pilih di Layar</button>
+                    <button id="centerBtn" class="btn btn-sm" type="button" data-i18n="centerBtn">Reset Tengah</button>
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1.5fr 0.7fr 0.7fr auto; gap:8px; align-items:end;">
+                  <div class="field">
+                    <label data-i18n="monLbl">Pilih Monitor</label>
+                    <select id="cMonitor" class="sel"></select>
+                  </div>
+                  <div class="field">
+                    <label>X (px)</label>
+                    <input id="cOffX" class="inp" type="number" value="0" />
+                  </div>
+                  <div class="field">
+                    <label>Y (px)</label>
+                    <input id="cOffY" class="inp" type="number" value="0" />
+                  </div>
+                  <div class="nudge-pad" style="height:31px;">
+                    <button class="btn btn-sm" id="nLeft" type="button" style="height:31px; width:28px; padding:0;" title="Geser Kiri">←</button>
+                    <button class="btn btn-sm" id="nUp" type="button" style="height:31px; width:28px; padding:0;" title="Geser Atas">↑</button>
+                    <button class="btn btn-sm" id="nDown" type="button" style="height:31px; width:28px; padding:0;" title="Geser Bawah">↓</button>
+                    <button class="btn btn-sm" id="nRight" type="button" style="height:31px; width:28px; padding:0;" title="Geser Kanan">→</button>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                    <span style="font-size:12px; color:var(--muted); white-space:nowrap;" data-i18n="scopeLbl">Berlaku di:</span>
+                    <input id="cTargetExe" class="inp" type="text" readonly value="Global (Semua Aplikasi)" style="font-family:Consolas,monospace; font-size:11.5px; height:29px;" />
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button id="pickAppBtn" class="btn btn-sm btn-primary" type="button" data-i18n="pickAppBtn">Pilih App...</button>
+                    <button id="globalAppBtn" class="btn btn-sm" type="button">Global</button>
+                  </div>
+                </div>
+                <div class="grid-2" style="gap:8px;">
+                  <label class="opt-tile">
+                    <span data-i18n="zTopLbl">Lapisan Z: Selalu di Atas Game</span>
+                    <input id="cZTop" type="checkbox" />
+                  </label>
+                  <label class="opt-tile">
+                    <span data-i18n="hideRmbLbl">Sembunyikan saat Klik Kanan (ADS)</span>
+                    <input id="cHideRmb" type="checkbox" />
+                  </label>
+                  <label class="opt-tile">
+                    <span data-i18n="showCaptureLbl">Tampil di Screenshot, Rekam &amp; Live</span>
+                    <input id="cShowCapture" type="checkbox" />
+                  </label>
+                  <label class="opt-tile">
+                    <span data-i18n="arrowLbl">Geser pakai Panah Keyboard</span>
+                    <input id="cArrow" type="checkbox" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PRESETS (VCRDB & PRO FPS INSPIRED) -->
+        <section class="view" id="view-presets">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="preTitle">Preset Crosshair</div>
+                <div class="panel-sub" data-i18n="preSub">Pilih preset siap pakai lalu sesuaikan warna, ukuran, dan posisinya.</div>
+              </div>
+            </div>
+
+            <div class="scroll-body">
+              <div id="presetGrid" class="preset-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: HOTKEYS / SHORTCUTS -->
+        <section class="view" id="view-hotkeys">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="hkTabTitle">Tombol Pintas (Shortcut)</div>
+                <div class="panel-sub" data-i18n="hkTabSub">Atur shortcut keyboard untuk mengontrol crosshair langsung dari dalam game.</div>
+              </div>
+            </div>
+
+            <div id="hkDisabledNotice" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); margin-bottom:8px;">
+              <div style="font-size:11.5px; color:var(--text-dim);" data-i18n="hkDisabledNote">Tombol pintas sedang dinonaktifkan di Pengaturan (mode pengaman).</div>
+              <button id="hkEnableQuickBtn" class="btn btn-sm btn-primary" type="button" data-i18n="hkEnableQuick">Aktifkan</button>
+            </div>
+
+            <div class="scroll-body setting-list">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkToggleT">Tampilkan / Sembunyikan Crosshair</div>
+                  <div class="setting-desc" data-i18n="hkToggleD">Munculkan atau sembunyikan overlay crosshair kapan saja.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkToggleInp" class="inp" type="text" readonly value="F7" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="toggle" type="button" data-i18n="changeBtn">Ubah</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkProfT">Ganti Profil Berikutnya (1 → 2 → 3)</div>
+                  <div class="setting-desc" data-i18n="hkProfD">Berpindah cepat antar 3 slot profil crosshair buatanmu.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkProfInp" class="inp" type="text" readonly value="F8" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="profile" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="profile" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkStyleT">Ganti Bentuk Crosshair</div>
+                  <div class="setting-desc" data-i18n="hkStyleD">Beralih cepat antara bentuk Plus, Titik, Lingkaran, T, X, dan Siku.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkStyleInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="style" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="style" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkColorT">Ganti Warna Crosshair</div>
+                  <div class="setting-desc" data-i18n="hkColorD">Berputar melalui palet warna cepat (Hijau, Cyan, Putih, Merah, Kuning, Pink).</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkColorInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="color" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="color" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkCapT">Toggle Tampil di Screenshot &amp; Live</div>
+                  <div class="setting-desc" data-i18n="hkCapD">Aktif/nonaktifkan agar crosshair ikut tertangkap atau tersembunyi saat rekam/live.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkCapInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="capture" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="capture" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkArrowT">Mode Geser Posisi pakai Panah (On / Off)</div>
+                  <div class="setting-desc" data-i18n="hkArrowD">Tekan 1x untuk aktifkan geser panah keyboard, tekan lagi untuk mematikan agar tombol panah normal.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkArrowInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="arrow" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="arrow" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkSizeUpT">Perbesar Ukuran Crosshair (+)</div>
+                  <div class="setting-desc" data-i18n="hkSizeUpD">Menambah ukuran / panjang crosshair 1 tingkat per tekan.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkSizeUpInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="size_up" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="size_up" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkSizeDnT">Perkecil Ukuran Crosshair (-)</div>
+                  <div class="setting-desc" data-i18n="hkSizeDnD">Mengurangi ukuran / panjang crosshair 1 tingkat per tekan.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="hkSizeDnInp" class="inp" type="text" readonly value="-" style="width:76px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button class="btn btn-primary hk-set-btn" data-hk="size_down" type="button" data-i18n="changeBtn">Ubah</button>
+                  <button class="btn btn-danger hk-clr-btn" data-hk="size_down" type="button" style="width:31px; padding:0;" title="Hapus">×</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: GUIDE -->
+        <section class="view" id="view-guide">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="guideTitle">Panduan Penggunaan</div>
+                <div class="panel-sub" data-i18n="guideSub">Langkah singkat mengatur crosshair, posisi, monitor, dan gambar sendiri.</div>
+              </div>
+            </div>
+
+            <div class="guide-grid">
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g1T">1. Bentuk, Preset &amp; 3 Profil</div>
+                <p data-i18n="g1D">Pilih bentuk (Plus, Titik, Lingkaran, T, X, Siku) atau buka tab Preset untuk gaya Pro FPS. Simpan hingga 3 slot Profil; semua setelan tersimpan otomatis (atau klik Reset).</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g2T">2. Upload &amp; Warnai Gambar Sendiri</div>
+                <p data-i18n="g2D">Klik Upload Gambar untuk memakai file PNG/JPG/WebP sendiri. Ukuran &amp; transparansi tetap bisa diatur, dan centang Warnai Gambar Custom untuk mengganti warna gambar outline.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g3T">3. Multi-Monitor &amp; Posisi X, Y, Z</div>
+                <p data-i18n="g3D">Pilih monitor tujuan (klik Scan Monitor jika baru colok layar). Isi angka X/Y atau klik Tengah untuk kembali ke tengah, serta atur Z-Layer agar selalu di atas.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g4T">4. Geser Panah &amp; Pilih di Layar</div>
+                <p data-i18n="g4D">Aktifkan Geser pakai Panah Keyboard (atau tombol panah mini) untuk geser 1 px per tekan (tahan Shift untuk 10 px), atau klik Pilih di Layar untuk klik target langsung.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g5T">5. Perilaku Game (ADS &amp; Filter .exe)</div>
+                <p data-i18n="g5D">Aktifkan Sembunyikan saat Klik Kanan (ADS) agar crosshair hilang saat membidik/scope. Atur Berlaku di → Pilih App jika hanya ingin muncul di game .exe tertentu.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g6T">6. Screenshot, Rekam Layar &amp; Live</div>
+                <p data-i18n="g6D">Gunakan opsi Tampilkan di Screenshot, Rekam Layar &amp; Live untuk mengatur apakah crosshair ikut tertangkap di hasil rekaman/OBS atau hanya terlihat di layarmu.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g7T">7. Tombol Pintas &amp; Pengaman</div>
+                <p data-i18n="g7D">Atur hingga 8 shortcut di tab Tombol Pintas (default F7). Mendukung kombinasi aman Ctrl/Alt/Shift, dan bisa dimatikan total di Pengaturan sebagai pengaman.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g8T">8. Tembus Klik, Tray &amp; Mode Admin</div>
+                <p data-i18n="g8D">Overlay 100% tembus klik (gunakan Borderless Windowed di game). Tombol ✕ menyembunyikan ke Tray. Aktifkan Mode Admin di Pengaturan jika shortcut tidak merespons di game Admin.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="settingsTitle">Pengaturan Umum</div>
+                <div class="panel-sub" data-i18n="settingsSub">Atur tombol pintas, tampilan, bahasa, dan perilaku aplikasi.</div>
+              </div>
+            </div>
+
+            <div class="scroll-body setting-list">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="themeTitle">Tema Tampilan</div>
+                  <div class="setting-desc" data-i18n="themeDesc">Pilih mode hitam pekat atau putih bersih.</div>
+                </div>
+                <div class="seg" id="themeSeg" style="width:auto;">
+                  <button data-th="dark" class="active" type="button">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span data-i18n="themeDark">Gelap</span>
+                  </button>
+                  <button data-th="light" type="button">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <span data-i18n="themeLight">Putih</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="langTitle">Bahasa (Language)</div>
+                  <div class="setting-desc" data-i18n="langDesc">Pilih bahasa antarmuka aplikasi.</div>
+                </div>
+                <select id="cfgLang" class="sel" style="width:165px;">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+
+              <label class="setting-row" style="cursor:pointer;">
+                <div>
+                  <div class="setting-title" data-i18n="shortcutsLabel">Aktifkan Tombol Pintas (Shortcut)</div>
+                  <div class="setting-desc" data-i18n="shortcutsDesc">Matikan sebagai pengaman agar tombol pintas (seperti F7) tidak terpicu saat bermain atau membuka aplikasi lain.</div>
+                </div>
+                <span class="switch">
+                  <input id="cfgShortcuts" type="checkbox" />
+                  <span class="slider-sw"></span>
+                </span>
+              </label>
+
+              <label class="setting-row" style="cursor:pointer;">
+                <div>
+                  <div class="setting-title" data-i18n="autostartLabel">Menyala bersama Windows</div>
+                  <div class="setting-desc" data-i18n="autostartDesc">Otomatis standby di tray (pojok kanan bawah) saat Windows menyala.</div>
+                </div>
+                <span class="switch">
+                  <input id="cfgAutostart" type="checkbox" />
+                  <span class="slider-sw"></span>
+                </span>
+              </label>
+
+              <label class="setting-row" style="cursor:pointer;">
+                <div>
+                  <div class="setting-title">
+                    <span data-i18n="adminLabel">Jalankan sebagai Administrator</span>
+                    <span id="adminBadge" class="badge-sm">Mode Biasa</span>
+                  </div>
+                  <div class="setting-desc" data-i18n="adminDesc">Aktifkan jika tombol pintas tidak berfungsi di game/aplikasi yang butuh izin Admin.</div>
+                </div>
+                <span class="switch">
+                  <input id="cfgAdmin" type="checkbox" />
+                  <span class="slider-sw"></span>
+                </span>
+              </label>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="quitTitle">Tutup Aplikasi</div>
+                  <div class="setting-desc" data-i18n="quitDesc">Menekan tombol (✕) hanya menyembunyikan ke System Tray.</div>
+                </div>
+                <button id="quitBtn" class="btn btn-sm btn-danger" type="button" data-i18n="quitBtn">Keluar Aplikasi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ABOUT -->
+        <section class="view" id="view-about">
+          <div class="panel" style="gap:10px;">
+            <div class="about-top">
+              <div class="about-avatar">
+                <img src="http://app.localhost/logo.png" alt="SC" style="width:100%; height:100%; object-fit:contain;" />
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div class="about-mono">SLABS CROSSHAIR • V1.0.0 • WIN-X64</div>
+                <div style="font-size:17px; font-weight:700; margin-top:2px;">Slabs Crosshair</div>
+                <div style="font-size:12px; color:var(--muted);" data-i18n="aboutSub">Overlay Crosshair Presisi &amp; Ringan untuk PC</div>
+                <div class="about-mono" style="margin-top:5px; display:flex; align-items:center; gap:8px;">
+                  <span style="color:var(--ok);">● Active Engine</span>
+                  <span>•</span>
+                  <span>Rust + Win32 Layered Overlay</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="scroll-body" style="gap:10px;">
+              <div class="about-section">
+                <span class="about-label" data-i18n="aboutOriginLabel">TENTANG APLIKASI &amp; LATAR BELAKANG</span>
+                <p style="font-size:11.5px; color:var(--text); line-height:1.55;" data-i18n="aboutBody">
+                  Slabs Crosshair adalah utilitas overlay crosshair ringan untuk Windows yang membantu akurasi bidikan pada berbagai game FPS, TPS, maupun aplikasi grafis. Mendukung pilihan preset siap pakai, kustomisasi bentuk/warna/posisi X-Y-Z per monitor, upload gambar sendiri, sembunyi otomatis saat ADS (klik kanan), filter khusus per game (.exe), serta kontrol tampil/sembunyi saat screenshot atau live streaming—dibangun native dengan Rust dan Win32 Layered Window agar tetap responsif dengan beban CPU nyaris nol.
+                </p>
+                <div class="matrix-grid" style="margin-top:2px;">
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af1T">Native Rust Overlay</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af1D">Render per-pixel alpha tembus klik dengan konsumsi CPU hampir nol.</div>
+                  </div>
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af2T">Preset &amp; Custom PNG</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af2D">Koleksi preset Pro FPS siap pakai plus dukungan upload gambar sendiri.</div>
+                  </div>
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af3T">Multi-Monitor &amp; X/Y/Z</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af3D">Pilih monitor, geser dengan tombol panah, pilih di layar, &amp; hotkey instan.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="about-section" style="border-bottom:none; padding-bottom:0;">
+                <span class="about-label" data-i18n="aboutOrgLabel">OLEH (BY)</span>
+                <div style="background:var(--sub); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+                  <div style="padding:11px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                      <img src="http://app.localhost/silentialabs.png" alt="Silentia Labs" style="width:44px; height:44px; border-radius:10px; border:1px solid var(--border); background:var(--panel); object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'" />
+                      <div style="min-width:0;">
+                        <div style="font-size:14px; font-weight:700;">Silentia Labs</div>
+                        <div class="about-mono" style="margin-top:2px;">silentialabs.my.id</div>
+                      </div>
+                    </div>
+                    <button class="btn btn-primary url-btn" data-url="https://silentialabs.my.id" type="button">Website ↗</button>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border); padding:10px 14px; background:var(--panel); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:11px; min-width:0; border-left:2px solid var(--border); padding-left:10px;">
+                      <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <span style="font-size:13px; font-weight:700;">Katsura 自然</span>
+                          <span class="badge-sm" style="font-size:9.5px;">DEVELOPER</span>
+                        </div>
+                        <div class="about-mono" style="margin-top:2px;">Slabs Crosshair</div>
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+                      <button class="btn btn-sm url-btn" data-url="https://github.com/zhiif" type="button">GitHub ↗</button>
+                      <button class="btn btn-sm url-btn" data-url="https://www.linkedin.com/in/mhd-fekran-nazhif/" type="button">LinkedIn ↗</button>
+                      <button id="btnDonate" class="btn btn-sm" type="button" data-i18n="donateBtn">♥ Dukung</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; flex-shrink:0;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge-sm">Rust</span>
+                <span class="badge-sm">WebView2</span>
+                <span class="badge-sm">Win32 API</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge-sm" style="font-family:Consolas,monospace;">v1.0.0</span>
+                <button id="btnCheckUpdate" class="btn btn-sm" type="button" data-i18n="checkUpdateBtn">Cek Update</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Banner Modal -->
+  <div id="modalBanner" class="banner">
+    <div class="banner-card">
+      <h3 id="bannerTitle">Info</h3>
+      <p id="bannerDesc"></p>
+      <div id="bannerActions" style="display:none; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <button id="bannerActionBtn" class="btn btn-sm btn-primary" type="button" style="display:none;">Update &amp; Restart</button>
+        <button id="bannerWebBtn" class="btn btn-sm" type="button" style="display:none;">Buka Web ↗</button>
+        <button id="bannerCloseBtn" class="btn btn-sm btn-primary" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Picker Modal -->
+  <div id="appModal" class="banner">
+    <div class="banner-card" style="max-width:410px; width:100%; text-align:left; padding:16px 18px; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 data-i18n="pickAppTitle" style="font-size:14px; font-weight:700;">Pilih Game / Aplikasi (.exe)</h3>
+        <button id="appModalX" class="btn btn-sm" type="button" style="width:28px; padding:0;">✕</button>
+      </div>
+      <div id="appList" class="app-list"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px; border-top:1px solid var(--border);">
+        <button id="appModalClose" class="btn btn-sm" type="button" data-i18n="donateClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Donate Modal -->
+  <div id="donateBanner" class="banner">
+    <div class="banner-card" style="max-width:390px; text-align:left; padding:18px 20px; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 data-i18n="donateModalTitle" style="font-size:14.5px; font-weight:700;">Traktir Americano ☕</h3>
+        <button id="donateXBtn" class="btn btn-sm" type="button" style="width:28px; padding:0;">✕</button>
+      </div>
+      <p data-i18n="donateModalBody" style="font-size:12px; color:var(--muted); line-height:1.55;">
+        Slabs Crosshair dibuat gratis dan tanpa iklan agar pengalaman gaming Anda lebih nyaman. Jika aplikasi ini membantu, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek lainnya!
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn url-btn" data-url="https://sociabuzz.com/surafound/tribe" type="button" style="flex:1; justify-content:center;">SociaBuzz ↗</button>
+        <button class="btn url-btn" data-url="https://saweria.co/Surafound" type="button" style="flex:1; justify-content:center;">Saweria ↗</button>
+        <button class="btn url-btn" data-url="https://trakteer.id/surafound" type="button" style="flex:1; justify-content:center;">Trakteer ↗</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; padding-top:8px; border-top:1px solid var(--border);">
+        <button id="donateCloseBtn" class="btn btn-primary" type="button" data-i18n="donateClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const ipc = (obj) => window.ipc && window.ipc.postMessage(JSON.stringify(obj));
+
+      let state = { config: null, monitors: [], is_admin: false };
+
+      const PRESETS = [
+        { id: "cyan_sm", name: "Cyan Kecil", tag: "Plus • 4px", style: "cross", color: "#00E5FF", size: 4, thickness: 2, gap: 2, center_dot: false, dot_size: 2, outline: false },
+        { id: "dot_w", name: "Titik Putih", tag: "Dot • 3px", style: "dot", color: "#FFFFFF", size: 4, thickness: 2, gap: 0, center_dot: true, dot_size: 3, outline: true },
+        { id: "classic_g", name: "Hijau Klasik", tag: "Plus + Titik", style: "cross", color: "#00FF88", size: 8, thickness: 2, gap: 4, center_dot: true, dot_size: 2, outline: true },
+        { id: "white_p", name: "Putih Presisi", tag: "Plus • 5px", style: "cross", color: "#FFFFFF", size: 5, thickness: 2, gap: 3, center_dot: false, dot_size: 2, outline: true },
+        { id: "ring_dot", name: "Lingkaran + Titik", tag: "Ring • Hijau", style: "circle", color: "#00FF88", size: 7, thickness: 2, gap: 3, center_dot: true, dot_size: 2, outline: true },
+        { id: "scope", name: "Scope Bidik", tag: "Ring + Plus", style: "circle_cross", color: "#FF3B5C", size: 10, thickness: 2, gap: 4, center_dot: true, dot_size: 2, outline: true },
+        { id: "t_head", name: "Huruf T", tag: "Terbuka Atas", style: "t_shape", color: "#00E5FF", size: 7, thickness: 2, gap: 3, center_dot: false, dot_size: 2, outline: true },
+        { id: "x_mark", name: "Silang Kuning", tag: "X-Mark", style: "x_mark", color: "#FFE600", size: 6, thickness: 2, gap: 3, center_dot: false, dot_size: 2, outline: true },
+        { id: "bracket", name: "Siku Taktis", tag: "Bracket [ ]", style: "bracket", color: "#FFFFFF", size: 8, thickness: 2, gap: 5, center_dot: true, dot_size: 2, outline: true },
+        { id: "tiny_red", name: "Titik Merah Mikro", tag: "Dot • 2px", style: "dot", color: "#FF3B5C", size: 3, thickness: 2, gap: 0, center_dot: true, dot_size: 2, outline: true },
+        { id: "wide_y", name: "Kuning Lebar", tag: "Plus • Lebar", style: "cross", color: "#FFE600", size: 10, thickness: 2, gap: 7, center_dot: false, dot_size: 2, outline: true },
+        { id: "pink_thin", name: "Pink Tipis", tag: "Plus • 1px", style: "cross", color: "#FF4DFF", size: 6, thickness: 1, gap: 2, center_dot: false, dot_size: 1, outline: true },
+        { id: "green_noout", name: "Hijau Tanpa Tepi", tag: "Plus • Bersih", style: "cross", color: "#00FF88", size: 6, thickness: 2, gap: 3, center_dot: false, dot_size: 2, outline: false },
+        { id: "ring_cyan", name: "Lingkaran Cyan", tag: "Ring • Tipis", style: "circle", color: "#00E5FF", size: 6, thickness: 2, gap: 2, center_dot: false, dot_size: 2, outline: true },
+        { id: "x_red", name: "Silang Merah", tag: "X-Mark + Titik", style: "x_mark", color: "#FF3B5C", size: 7, thickness: 2, gap: 3, center_dot: true, dot_size: 2, outline: true },
+        { id: "t_green", name: "T Hijau + Titik", tag: "T-Shape", style: "t_shape", color: "#00FF88", size: 6, thickness: 2, gap: 3, center_dot: true, dot_size: 2, outline: true },
+        { id: "br_cyan", name: "Siku Cyan", tag: "Bracket [ ]", style: "bracket", color: "#00E5FF", size: 6, thickness: 2, gap: 4, center_dot: false, dot_size: 2, outline: true },
+        { id: "dot_cyan", name: "Titik Cyan", tag: "Dot • 3px", style: "dot", color: "#00E5FF", size: 4, thickness: 2, gap: 0, center_dot: true, dot_size: 3, outline: true }
+      ];
+
+      const i18n = {
+        id: {
+          hideToTray: "Sembunyikan ke Tray",
+          navEditor: "Crosshair", navPresets: "Preset", navHotkeys: "Tombol Pintas", navGuide: "Panduan", navSettings: "Pengaturan", navAbout: "Tentang",
+          statusLabel: "Status", posLabel: "Posisi", active: "Aktif", off: "Nonaktif",
+          edTitle: "Pengaturan Crosshair", edSub: "Atur bentuk, warna, ukuran, monitor, dan posisi crosshair secara langsung.",
+          uploadBtn: "Upload Gambar", resetCfgBtn: "Reset", shapeLbl: "Bentuk Crosshair", opacityLbl: "Transparansi", colorLbl: "Warna Crosshair",
+          sizeSec: "Ukuran & Detail", sizeLbl: "Ukuran / Panjang", thickLbl: "Ketebalan", gapLbl: "Jarak Tengah",
+          centerDotLbl: "Titik Tengah", dotSizeLbl: "Ukuran Titik:", outlineLbl: "Garis Tepi Hitam", customTintLbl: "Warnai Gambar Custom",
+          posSec: "Monitor & Posisi (X, Y, Z)", refreshMonBtn: "Scan Monitor", pickScreenBtn: "Pilih di Layar", centerBtn: "Reset Tengah",
+          monLbl: "Pilih Monitor", zTopLbl: "Lapisan Z: Selalu di Atas Game/Aplikasi", arrowLbl: "Geser pakai Tombol Panah Keyboard",
+          profileLbl: "Slot Profil Cepat", gameSec: "Perilaku di Game / Aplikasi",
+          hideRmbLbl: "Sembunyikan saat tahan Klik Kanan (ADS)", showCaptureLbl: "Tampilkan di Screenshot, Rekam Layar & Live", scopeLbl: "Berlaku di:", pickAppBtn: "Pilih App...",
+          pickAppTitle: "Pilih Game / Aplikasi (.exe)", globalScope: "Global (Semua Aplikasi)",
+          preTitle: "Preset Crosshair", preSub: "Pilih preset siap pakai lalu sesuaikan warna, ukuran, dan posisinya.",
+          guideTitle: "Panduan Penggunaan", guideSub: "Panduan lengkap fitur crosshair, posisi, perilaku game, hingga tombol pintas.",
+          g1T: "1. Bentuk, Preset & 3 Profil", g1D: "Pilih bentuk (Plus, Titik, Lingkaran, T, X, Siku) atau buka tab Preset untuk gaya Pro FPS. Simpan hingga 3 slot Profil; semua setelan tersimpan otomatis (atau klik Reset).",
+          g2T: "2. Upload & Warnai Gambar Sendiri", g2D: "Klik Upload Gambar untuk memakai file PNG/JPG/WebP sendiri. Ukuran & transparansi tetap bisa diatur, dan centang Warnai Gambar Custom untuk mengganti warna gambar outline.",
+          g3T: "3. Multi-Monitor & Posisi X, Y, Z", g3D: "Pilih monitor tujuan (klik Scan Monitor jika baru colok layar). Isi angka X/Y atau klik Tengah untuk kembali ke tengah, serta atur Z-Layer agar selalu di atas.",
+          g4T: "4. Geser Panah & Pilih di Layar", g4D: "Aktifkan Geser pakai Panah Keyboard (atau tombol panah mini) untuk geser 1 px per tekan (tahan Shift untuk 10 px), atau klik Pilih di Layar untuk klik target langsung.",
+          g5T: "5. Perilaku Game (ADS & Filter .exe)", g5D: "Aktifkan Sembunyikan saat Klik Kanan (ADS) agar crosshair hilang saat membidik/scope. Atur Berlaku di → Pilih App jika hanya ingin muncul di game .exe tertentu.",
+          g6T: "6. Screenshot, Rekam Layar & Live", g6D: "Gunakan opsi Tampilkan di Screenshot, Rekam Layar & Live untuk mengatur apakah crosshair ikut tertangkap di hasil rekaman/OBS atau hanya terlihat di layarmu.",
+          g7T: "7. Tombol Pintas & Pengaman", g7D: "Atur hingga 8 shortcut di tab Tombol Pintas (default F7). Mendukung kombinasi aman Ctrl/Alt/Shift, dan bisa dimatikan total di Pengaturan sebagai pengaman.",
+          g8T: "8. Tembus Klik, Tray & Mode Admin", g8D: "Overlay 100% tembus klik (gunakan Borderless Windowed di game). Tombol ✕ menyembunyikan ke Tray. Aktifkan Mode Admin di Pengaturan jika shortcut tidak merespons di game Admin.",
+          hkTabTitle: "Tombol Pintas (Shortcut)", hkTabSub: "Atur shortcut keyboard untuk mengontrol crosshair langsung dari dalam game.",
+          hkToggleT: "Tampilkan / Sembunyikan Crosshair", hkToggleD: "Munculkan atau sembunyikan overlay crosshair kapan saja.",
+          hkProfT: "Ganti Profil Berikutnya (1 → 2 → 3)", hkProfD: "Berpindah cepat antar 3 slot profil crosshair buatanmu.",
+          hkStyleT: "Ganti Bentuk Crosshair", hkStyleD: "Beralih cepat antara bentuk Plus, Titik, Lingkaran, T, X, dan Siku.",
+          hkColorT: "Ganti Warna Crosshair", hkColorD: "Berputar melalui palet warna cepat (Hijau, Cyan, Putih, Merah, Kuning, Pink).",
+          hkCapT: "Toggle Tampil di Screenshot & Live", hkCapD: "Aktif/nonaktifkan agar crosshair ikut tertangkap atau tersembunyi saat rekam/live.",
+          hkArrowT: "Mode Geser Posisi pakai Panah (On / Off)", hkArrowD: "Tekan 1x untuk aktifkan geser panah keyboard, tekan lagi untuk mematikan agar tombol panah normal.",
+          hkSizeUpT: "Perbesar Ukuran Crosshair (+)", hkSizeUpD: "Menambah ukuran / panjang crosshair 1 tingkat per tekan.",
+          hkSizeDnT: "Perkecil Ukuran Crosshair (-)", hkSizeDnD: "Mengurangi ukuran / panjang crosshair 1 tingkat per tekan.", changeBtn: "Ubah",
+          settingsTitle: "Pengaturan Umum", settingsSub: "Atur tampilan, bahasa, dan perilaku aplikasi.",
+          themeTitle: "Tema Tampilan", themeDesc: "Pilih mode hitam pekat atau putih bersih.", themeDark: "Gelap", themeLight: "Putih",
+          langTitle: "Bahasa (Language)", langDesc: "Pilih bahasa antarmuka aplikasi.",
+          autostartLabel: "Menyala bersama Windows", autostartDesc: "Otomatis standby di tray (pojok kanan bawah) saat Windows menyala.",
+          shortcutsLabel: "Aktifkan Tombol Pintas (Shortcut)", shortcutsDesc: "Matikan sebagai pengaman agar tombol pintas (seperti F7) tidak terpicu saat bermain atau membuka aplikasi lain.",
+          hkDisabledNote: "Tombol pintas sedang dinonaktifkan di Pengaturan (mode pengaman).", hkEnableQuick: "Aktifkan",
+          adminLabel: "Jalankan sebagai Administrator", adminDesc: "Aktifkan jika tombol pintas tidak berfungsi di game/aplikasi yang butuh izin Admin.",
+          adminMode: "Admin", normalMode: "Mode Biasa",
+          quitTitle: "Tutup Aplikasi", quitDesc: "Menekan tombol (✕) hanya menyembunyikan ke System Tray.", quitBtn: "Keluar Aplikasi",
+          aboutSub: "Overlay Crosshair Presisi & Ringan untuk PC",
+          aboutOriginLabel: "TENTANG APLIKASI & LATAR BELAKANG",
+          aboutBody: "Slabs Crosshair adalah utilitas overlay crosshair ringan untuk Windows yang membantu akurasi bidikan pada berbagai game FPS, TPS, maupun aplikasi grafis. Mendukung pilihan preset siap pakai, kustomisasi bentuk/warna/posisi X-Y-Z per monitor, upload gambar sendiri, sembunyi otomatis saat ADS (klik kanan), filter khusus per game (.exe), serta kontrol tampil/sembunyi saat screenshot atau live streaming—dibangun native dengan Rust dan Win32 Layered Window agar tetap responsif dengan beban CPU nyaris nol.",
+          af1T: "Native Rust Overlay", af1D: "Render per-pixel alpha tembus klik dengan konsumsi CPU hampir nol.",
+          af2T: "Preset & Custom PNG", af2D: "Koleksi preset Pro FPS siap pakai plus dukungan upload gambar sendiri.",
+          af3T: "Multi-Monitor & X/Y/Z", af3D: "Pilih monitor, geser dengan tombol panah, pilih di layar, & hotkey instan.",
+          aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update", checkingBtn: "Mengecek...",
+          donateModalTitle: "Traktir Americano ☕", donateModalBody: "Slabs Crosshair dibuat gratis dan tanpa iklan agar pengalaman gaming Anda lebih nyaman. Jika aplikasi ini membantu, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek lainnya!", donateClose: "Tutup",
+          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Kamu sudah menggunakan Slabs Crosshair versi terbaru (v1.0.0).",
+          updateAvailT: "Update Tersedia", updateErrT: "Gagal Cek Update", updateErrD: "Tidak dapat terhubung ke server update.",
+          updateNowBtn: "Update & Restart", openWebBtn: "Buka Web ↗", downloadingUpd: "Mengunduh update...",
+          hkBannerT: "Tekan Tombol Pintas Baru", hkBannerD: "Tekan tombol atau kombinasi aman seperti Ctrl+F7, Alt+X, atau Shift+F9 (Esc untuk batal)."
+        },
+        en: {
+          hideToTray: "Hide to Tray",
+          navEditor: "Crosshair", navPresets: "Presets", navHotkeys: "Shortcuts", navGuide: "Guide", navSettings: "Settings", navAbout: "About",
+          statusLabel: "Status", posLabel: "Position", active: "Active", off: "Hidden",
+          edTitle: "Crosshair Settings", edSub: "Customize shape, color, size, monitor, and position in real time.",
+          uploadBtn: "Upload Image", resetCfgBtn: "Reset", shapeLbl: "Crosshair Shape", opacityLbl: "Opacity", colorLbl: "Crosshair Color",
+          sizeSec: "Size & Details", sizeLbl: "Size / Length", thickLbl: "Thickness", gapLbl: "Center Gap",
+          centerDotLbl: "Center Dot", dotSizeLbl: "Dot Size:", outlineLbl: "Black Outline", customTintLbl: "Tint Custom Image",
+          posSec: "Monitor & Position (X, Y, Z)", refreshMonBtn: "Scan Monitors", pickScreenBtn: "Pick on Screen", centerBtn: "Center",
+          monLbl: "Select Monitor", zTopLbl: "Z-Layer: Always on Top", arrowLbl: "Move with Keyboard Arrows",
+          profileLbl: "Quick Profile Slots", gameSec: "Game / App Behavior",
+          hideRmbLbl: "Hide while holding Right-Click (ADS)", showCaptureLbl: "Show in Screenshots, Recordings & Live", scopeLbl: "Active in:", pickAppBtn: "Pick App...",
+          pickAppTitle: "Select Game / App (.exe)", globalScope: "Global (All Apps)",
+          preTitle: "Crosshair Presets", preSub: "Pick a ready-made preset and customize its color, size, and position.",
+          guideTitle: "User Guide", guideSub: "Complete guide to crosshair styles, positioning, game behavior, and shortcuts.",
+          g1T: "1. Shapes, Presets & 3 Profiles", g1D: "Pick a shape (Plus, Dot, Circle, T, X, Bracket) or open Presets for Pro FPS styles. Save up to 3 Profile slots; changes auto-save (or click Reset).",
+          g2T: "2. Upload & Tint Custom Image", g2D: "Click Upload Image to use your own PNG/JPG/WebP file. Size and opacity still work, and check Tint Custom Image to recolor transparent/outline images.",
+          g3T: "3. Multi-Monitor & X, Y, Z Position", g3D: "Select your target monitor (click Scan Monitors if newly plugged). Enter X/Y offsets or click Center to snap back, and set Z-Layer: Always on Top.",
+          g4T: "4. Arrow Nudge & Pick on Screen", g4D: "Enable Move with Keyboard Arrows (or use the mini D-pad) to nudge 1 px per press (hold Shift for 10 px), or click Pick on Screen to click anywhere.",
+          g5T: "5. Game Behavior (ADS & .exe Filter)", g5D: "Enable Hide while holding Right-Click (ADS) to auto-hide while aiming down sights. Set Active in → Pick App to show only inside specific .exe games.",
+          g6T: "6. Screenshots, Recordings & Live", g6D: "Use Show in Screenshots, Recordings & Live to choose whether the crosshair is captured by OBS/screenshots or visible only on your display.",
+          g7T: "7. Shortcuts & Safety Lock", g7D: "Customize up to 8 shortcuts in the Shortcuts tab (default F7). Supports safe Ctrl/Alt/Shift combos, and can be toggled off in Settings as a safety lock.",
+          g8T: "8. Click-Through, Tray & Admin", g8D: "Overlay is 100% click-through (use Borderless Windowed in games). Clicking ✕ hides to Tray. Enable Run as Admin in Settings if shortcuts fail in Admin games.",
+          hkTabTitle: "Keyboard Shortcuts", hkTabSub: "Customize keyboard shortcuts to control your crosshair directly in-game.",
+          hkToggleT: "Show / Hide Crosshair", hkToggleD: "Toggle crosshair overlay visibility anytime.",
+          hkProfT: "Next Profile (1 → 2 → 3)", hkProfD: "Quickly switch between your 3 custom crosshair profile slots.",
+          hkStyleT: "Next Crosshair Shape", hkStyleD: "Cycle through Plus, Dot, Circle, T, X, and Bracket shapes.",
+          hkColorT: "Next Crosshair Color", hkColorD: "Cycle through quick colors (Green, Cyan, White, Red, Yellow, Pink).",
+          hkCapT: "Toggle Screenshot & Live Visibility", hkCapD: "Switch whether the crosshair appears in screenshots, recordings, and live streams.",
+          hkArrowT: "Arrow-Key Position Nudge (On / Off)", hkArrowD: "Press once to move position with keyboard arrows, press again to turn off so arrow keys act normally.",
+          hkSizeUpT: "Increase Crosshair Size (+)", hkSizeUpD: "Increase crosshair size / length by 1 step per press.",
+          hkSizeDnT: "Decrease Crosshair Size (-)", hkSizeDnD: "Decrease crosshair size / length by 1 step per press.", changeBtn: "Change",
+          settingsTitle: "General Settings", settingsSub: "Configure theme, language, and app behavior.",
+          themeTitle: "Appearance Theme", themeDesc: "Choose pure black or clean white mode.", themeDark: "Dark", themeLight: "Light",
+          langTitle: "Language", langDesc: "Choose application interface language.",
+          autostartLabel: "Launch with Windows", autostartDesc: "Automatically start in system tray on startup.",
+          shortcutsLabel: "Enable Global Shortcuts", shortcutsDesc: "Turn off as a safety lock so global shortcuts (like F7) won't trigger while gaming or using other apps.",
+          hkDisabledNote: "Global shortcuts are currently disabled in Settings (safety lock).", hkEnableQuick: "Enable",
+          adminLabel: "Run as Administrator", adminDesc: "Enable if shortcut keys don't work inside games running as Admin.",
+          adminMode: "Admin", normalMode: "Standard",
+          quitTitle: "Quit Application", quitDesc: "Clicking (✕) only hides the window to System Tray.", quitBtn: "Quit App",
+          aboutSub: "Lightweight Precision Crosshair Overlay for PC",
+          aboutOriginLabel: "ABOUT APPLICATION & BACKGROUND",
+          aboutBody: "Slabs Crosshair is a lightweight Windows crosshair overlay built to improve aiming precision across FPS, TPS, and creative apps. It offers ready-made presets, full shape/color/X-Y-Z per-monitor customization, custom PNG uploads, auto-hide on right-click (ADS), per-game (.exe) filtering, and capture/stream visibility control—compiled natively with Rust and Win32 Layered Windows for near-zero CPU overhead.",
+          af1T: "Native Rust Overlay", af1D: "Per-pixel alpha click-through rendering with near-zero CPU load.",
+          af2T: "Presets & Custom PNG", af2D: "Built-in Pro FPS presets plus support for uploading your own image.",
+          af3T: "Multi-Monitor & X/Y/Z", af3D: "Select monitor, arrow-key nudge, pick on screen, & instant toggle.",
+          aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update", checkingBtn: "Checking...",
+          donateModalTitle: "Buy Me an Americano ☕", donateModalBody: "Slabs Crosshair is free and ad-free. If it helps your gaming, consider supporting development with an Americano!", donateClose: "Close",
+          updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Slabs Crosshair (v1.0.0).",
+          updateAvailT: "Update Available", updateErrT: "Update Check Failed", updateErrD: "Could not reach the update server.",
+          updateNowBtn: "Update & Restart", openWebBtn: "Open Web ↗", downloadingUpd: "Downloading update...",
+          hkBannerT: "Press New Shortcut Key", hkBannerD: "Press a key or safe combo like Ctrl+F7, Alt+X, or Shift+F9 (Esc to cancel)."
+        }
+      };
+
+      function getT() { return i18n[(state.config && state.config.lang) || "id"] || i18n.id; }
+
+      function applyLang() {
+        const t = getT();
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (t[k] !== undefined) el.textContent = t[k];
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+          const k = el.getAttribute("data-i18n-title");
+          if (t[k] !== undefined) el.setAttribute("title", t[k]);
+        });
+        const ab = document.getElementById("adminBadge");
+        if (ab) ab.textContent = state.is_admin ? t.adminMode : t.normalMode;
+      }
+
+      let customPreviewUrl = "";
+      function renderCrosshairSvg(cfg, boxSize = 100) {
+        if (cfg.style === "custom" && cfg.custom_image_path) {
+          if (!customPreviewUrl) customPreviewUrl = `http://app.localhost/custom.png?t=${Date.now()}`;
+          return `<img src="${customPreviewUrl}" style="max-width:${boxSize - 16}px; max-height:${boxSize - 16}px; opacity:${(cfg.opacity || 100)/100}; object-fit:contain;" />`;
+        }
+        const c = cfg.color || "#00FF88";
+        const op = (cfg.opacity ?? 100) / 100;
+        const cx = boxSize / 2, cy = boxSize / 2;
+        const len = Math.min(34, Math.max(2, cfg.size || 8)) * 1.4;
+        const th = Math.min(8, Math.max(1, cfg.thickness || 2));
+        const gap = Math.min(20, Math.max(0, cfg.gap || 4)) * 1.2;
+        const strokeOut = cfg.outline ? `stroke="#000" stroke-width="1"` : "";
+        let shapes = "";
+        if (cfg.style === "dot") {
+          const r = Math.max(2, (cfg.dot_size || 3));
+          shapes += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" ${strokeOut} />`;
+        } else if (cfg.style === "circle" || cfg.style === "circle_cross") {
+          const r = Math.max(5, len + gap);
+          shapes += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${th}" />`;
+          if (cfg.style === "circle_cross") {
+            const tk = Math.max(4, len * 0.5);
+            shapes += `<rect x="${cx - th/2}" y="${cy - gap - tk}" width="${th}" height="${tk}" fill="${c}" />`;
+            shapes += `<rect x="${cx - th/2}" y="${cy + gap}" width="${th}" height="${tk}" fill="${c}" />`;
+            shapes += `<rect x="${cx - gap - tk}" y="${cy - th/2}" width="${tk}" height="${th}" fill="${c}" />`;
+            shapes += `<rect x="${cx + gap}" y="${cy - th/2}" width="${tk}" height="${th}" fill="${c}" />`;
+          }
+        } else if (cfg.style === "t_shape") {
+          shapes += `<rect x="${cx - th/2}" y="${cy + gap}" width="${th}" height="${len}" fill="${c}" ${strokeOut} />`;
+          shapes += `<rect x="${cx - gap - len}" y="${cy - th/2}" width="${len}" height="${th}" fill="${c}" ${strokeOut} />`;
+          shapes += `<rect x="${cx + gap}" y="${cy - th/2}" width="${len}" height="${th}" fill="${c}" ${strokeOut} />`;
+        } else if (cfg.style === "x_mark") {
+          const r1 = gap, r2 = gap + len;
+          const d = (n) => n * 0.707;
+          shapes += `<line x1="${cx-d(r1)}" y1="${cy-d(r1)}" x2="${cx-d(r2)}" y2="${cy-d(r2)}" stroke="${c}" stroke-width="${th}" />`;
+          shapes += `<line x1="${cx+d(r1)}" y1="${cy-d(r1)}" x2="${cx+d(r2)}" y2="${cy-d(r2)}" stroke="${c}" stroke-width="${th}" />`;
+          shapes += `<line x1="${cx-d(r1)}" y1="${cy+d(r1)}" x2="${cx-d(r2)}" y2="${cy+d(r2)}" stroke="${c}" stroke-width="${th}" />`;
+          shapes += `<line x1="${cx+d(r1)}" y1="${cy+d(r1)}" x2="${cx+d(r2)}" y2="${cy+d(r2)}" stroke="${c}" stroke-width="${th}" />`;
+        } else if (cfg.style === "bracket") {
+          const r = gap + len, a = Math.max(4, len * 0.6);
+          shapes += `<path d="M${cx-r} ${cy-r+a} V${cy-r} H${cx-r+a} M${cx+r-a} ${cy-r} H${cx+r} V${cy-r+a} M${cx-r} ${cy+r-a} V${cy+r} H${cx-r+a} M${cx+r-a} ${cy+r} H${cx+r} V${cy+r-a}" fill="none" stroke="${c}" stroke-width="${th}" />`;
+        } else {
+          shapes += `<rect x="${cx - th/2}" y="${cy - gap - len}" width="${th}" height="${len}" fill="${c}" ${strokeOut} />`;
+          shapes += `<rect x="${cx - th/2}" y="${cy + gap}" width="${th}" height="${len}" fill="${c}" ${strokeOut} />`;
+          shapes += `<rect x="${cx - gap - len}" y="${cy - th/2}" width="${len}" height="${th}" fill="${c}" ${strokeOut} />`;
+          shapes += `<rect x="${cx + gap}" y="${cy - th/2}" width="${len}" height="${th}" fill="${c}" ${strokeOut} />`;
+        }
+        if (cfg.center_dot && cfg.style !== "dot") {
+          const dr = Math.max(1, (cfg.dot_size || 2) / 1.5);
+          shapes += `<circle cx="${cx}" cy="${cy}" r="${dr}" fill="${c}" />`;
+        }
+        return `<svg width="${boxSize}" height="${boxSize}" viewBox="0 0 ${boxSize} ${boxSize}" style="opacity:${op}">${shapes}</svg>`;
+      }
+
+      function renderPresets() {
+        const grid = document.getElementById("presetGrid");
+        grid.innerHTML = "";
+        PRESETS.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "preset-card";
+          btn.innerHTML = `
+            <div class="preset-thumb">${renderCrosshairSvg({ ...p, opacity: 100 }, 38)}</div>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:700;">${p.name}</div>
+              <div style="font-size:10.5px; color:var(--muted);">${p.tag}</div>
+            </div>
+          `;
+          btn.onclick = () => {
+            Object.assign(state.config, {
+              style: p.style, color: p.color, size: p.size, thickness: p.thickness,
+              gap: p.gap, center_dot: p.center_dot, dot_size: p.dot_size, outline: p.outline
+            });
+            applyStateToUI();
+            pushSave();
+          };
+          grid.appendChild(btn);
+        });
+      }
+
+      let previewRaf = 0;
+      function pushSave() {
+        if (!state.config) return;
+        ipc({ cmd: "save_config", config: state.config });
+        if (!previewRaf) {
+          previewRaf = requestAnimationFrame(() => {
+            previewRaf = 0;
+            document.getElementById("livePreview").innerHTML = renderCrosshairSvg(state.config, 106);
+            updateStatusOnly();
+          });
+        }
+      }
+
+      function updateStatusOnly() {
+        const c = state.config;
+        if (!c) return;
+        const t = getT();
+        const hk = c.hotkey_label || "F7";
+        document.getElementById("titleDot").classList.toggle("running", !!c.enabled);
+        const st = document.getElementById("sideStatus");
+        st.textContent = c.enabled ? t.active : t.off;
+        st.classList.toggle("running", !!c.enabled);
+        document.getElementById("sideHotkey").textContent = hk;
+        document.getElementById("sideMonitor").textContent = `#${(c.monitor_index || 0) + 1}`;
+        document.getElementById("sidePos").textContent = `${c.offset_x}, ${c.offset_y}`;
+        document.getElementById("mainToggleBtn").textContent = c.enabled ? `● ${t.active} (${hk})` : `○ ${t.off} (${hk})`;
+      }
+
+      function applyStateToUI() {
+        const c = state.config;
+        if (!c) return;
+        document.documentElement.setAttribute("data-theme", c.theme || "dark");
+        document.querySelectorAll("#themeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.th === (c.theme || "dark")));
+
+        document.getElementById("cStyle").value = c.style;
+        document.getElementById("cOpacity").value = c.opacity;
+        document.getElementById("vOpacity").textContent = `${c.opacity}%`;
+        document.getElementById("cColor").value = c.color;
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s.dataset.col.toLowerCase() === (c.color || "").toLowerCase()));
+        document.getElementById("cSize").value = c.size;
+        document.getElementById("vSize").textContent = c.size;
+        document.getElementById("cThickness").value = c.thickness;
+        document.getElementById("vThick").textContent = c.thickness;
+        document.getElementById("cGap").value = c.gap;
+        document.getElementById("vGap").textContent = c.gap;
+        document.getElementById("cDot").checked = !!c.center_dot;
+        document.getElementById("cDotSize").value = c.dot_size;
+        document.getElementById("cOutline").checked = !!c.outline;
+        document.getElementById("cCustomTint").checked = !!c.custom_tint;
+
+        const monSel = document.getElementById("cMonitor");
+        monSel.innerHTML = "";
+        (state.monitors || []).forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.index;
+          opt.textContent = m.is_primary ? `${m.name} [Utama]` : m.name;
+          monSel.appendChild(opt);
+        });
+        monSel.value = String(c.monitor_index || 0);
+
+        document.getElementById("cOffX").value = c.offset_x;
+        document.getElementById("cOffY").value = c.offset_y;
+        document.getElementById("cZTop").checked = !!c.z_topmost;
+        document.getElementById("cArrow").checked = !!c.arrow_nudge;
+        document.getElementById("cHideRmb").checked = !!c.hide_on_rmb;
+        document.getElementById("cShowCapture").checked = c.show_in_capture !== false;
+        const t = getT();
+        document.getElementById("cTargetExe").value = c.target_exe ? c.target_exe : t.globalScope;
+        document.querySelectorAll("#profileSeg button").forEach((b) => b.classList.toggle("active", parseInt(b.dataset.prof, 10) === (c.active_profile || 0)));
+
+        document.getElementById("hkToggleInp").value = c.hotkey_label || "F7";
+        document.getElementById("hkProfInp").value = c.hk_profile_label || "-";
+        document.getElementById("hkStyleInp").value = c.hk_style_label || "-";
+        document.getElementById("hkColorInp").value = c.hk_color_label || "-";
+        document.getElementById("hkCapInp").value = c.hk_capture_label || "-";
+        document.getElementById("hkArrowInp").value = c.hk_arrow_label || "-";
+        document.getElementById("hkSizeUpInp").value = c.hk_size_up_label || "-";
+        document.getElementById("hkSizeDnInp").value = c.hk_size_down_label || "-";
+        document.getElementById("cfgLang").value = c.lang || "id";
+        const scOn = c.shortcuts_enabled !== false;
+        document.getElementById("cfgShortcuts").checked = scOn;
+        document.getElementById("hkDisabledNotice").style.display = scOn ? "none" : "flex";
+        document.getElementById("cfgAutostart").checked = !!c.autostart;
+        document.getElementById("cfgAdmin").checked = !!c.run_as_admin;
+        document.getElementById("adminBadge").classList.toggle("ok", !!state.is_admin);
+
+        document.getElementById("livePreview").innerHTML = renderCrosshairSvg(c, 106);
+        applyLang();
+        updateStatusOnly();
+      }
+
+      // Window & Nav
+      document.getElementById("titleDrag").addEventListener("mousedown", (e) => { if (e.button === 0) ipc({ cmd: "win_drag" }); });
+      document.getElementById("minBtn").onclick = () => ipc({ cmd: "win_min" });
+      document.getElementById("closeBtn").onclick = () => ipc({ cmd: "win_hide" });
+      document.getElementById("quitBtn").onclick = () => ipc({ cmd: "quit" });
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+        };
+      });
+
+      const toggleEnabled = () => { state.config.enabled = !state.config.enabled; pushSave(); };
+      document.getElementById("mainToggleBtn").onclick = toggleEnabled;
+      document.getElementById("sideToggleBtn").onclick = toggleEnabled;
+
+      // Editor listeners
+      document.getElementById("cStyle").onchange = (e) => {
+        if (e.target.value === "custom" && !state.config.custom_image_path) {
+          ipc({ cmd: "pick_custom_image" });
+          return;
+        }
+        state.config.style = e.target.value;
+        pushSave();
+      };
+      document.getElementById("cOpacity").oninput = (e) => {
+        state.config.opacity = parseInt(e.target.value, 10) || 100;
+        document.getElementById("vOpacity").textContent = `${state.config.opacity}%`;
+        pushSave();
+      };
+      document.getElementById("cColor").oninput = (e) => {
+        state.config.color = e.target.value.toUpperCase();
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s.dataset.col.toLowerCase() === state.config.color.toLowerCase()));
+        pushSave();
+      };
+      document.querySelectorAll(".swatch").forEach((s) => {
+        s.onclick = () => {
+          state.config.color = s.dataset.col;
+          document.getElementById("cColor").value = s.dataset.col;
+          document.querySelectorAll(".swatch").forEach((x) => x.classList.toggle("active", x === s));
+          pushSave();
+        };
+      });
+      document.getElementById("cSize").oninput = (e) => { state.config.size = parseInt(e.target.value, 10) || 8; document.getElementById("vSize").textContent = state.config.size; pushSave(); };
+      document.getElementById("cThickness").oninput = (e) => { state.config.thickness = parseInt(e.target.value, 10) || 2; document.getElementById("vThick").textContent = state.config.thickness; pushSave(); };
+      document.getElementById("cGap").oninput = (e) => { state.config.gap = parseInt(e.target.value, 10) || 0; document.getElementById("vGap").textContent = state.config.gap; pushSave(); };
+      document.getElementById("cDot").onchange = (e) => { state.config.center_dot = e.target.checked; pushSave(); };
+      document.getElementById("cDotSize").oninput = (e) => { state.config.dot_size = Math.max(1, parseInt(e.target.value, 10) || 2); pushSave(); };
+      document.getElementById("cOutline").onchange = (e) => { state.config.outline = e.target.checked; pushSave(); };
+      document.getElementById("cCustomTint").onchange = (e) => { state.config.custom_tint = e.target.checked; pushSave(); };
+      document.getElementById("uploadCustomBtn").onclick = () => { customPreviewUrl = ""; ipc({ cmd: "pick_custom_image" }); };
+      document.getElementById("resetCfgBtn").onclick = () => {
+        Object.assign(state.config, {
+          enabled: true, monitor_index: 0, offset_x: 0, offset_y: 0, z_topmost: true, arrow_nudge: false,
+          style: "cross", color: "#00FF88", opacity: 100, size: 8, thickness: 2, gap: 4,
+          center_dot: true, dot_size: 2, outline: true, outline_thickness: 1, custom_tint: false
+        });
+        applyStateToUI();
+        pushSave();
+      };
+
+      // Monitor & Position
+      document.getElementById("cMonitor").onchange = (e) => { state.config.monitor_index = parseInt(e.target.value, 10) || 0; pushSave(); };
+      document.getElementById("cOffX").oninput = (e) => { state.config.offset_x = parseInt(e.target.value, 10) || 0; pushSave(); };
+      document.getElementById("cOffY").oninput = (e) => { state.config.offset_y = parseInt(e.target.value, 10) || 0; pushSave(); };
+      document.getElementById("cZTop").onchange = (e) => { state.config.z_topmost = e.target.checked; pushSave(); };
+      document.getElementById("cArrow").onchange = (e) => { state.config.arrow_nudge = e.target.checked; pushSave(); };
+      document.getElementById("cHideRmb").onchange = (e) => { state.config.hide_on_rmb = e.target.checked; pushSave(); };
+      document.getElementById("cShowCapture").onchange = (e) => { state.config.show_in_capture = e.target.checked; pushSave(); };
+      document.querySelectorAll("#profileSeg button").forEach((b) => {
+        b.onclick = () => ipc({ cmd: "switch_profile", index: parseInt(b.dataset.prof, 10) || 0 });
+      });
+      document.getElementById("pickAppBtn").onclick = () => {
+        document.getElementById("appList").innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">Memindai aplikasi...</div>`;
+        document.getElementById("appModal").classList.add("show");
+        ipc({ cmd: "list_apps" });
+      };
+      document.getElementById("globalAppBtn").onclick = () => {
+        state.config.target_exe = "";
+        document.getElementById("cTargetExe").value = getT().globalScope;
+        pushSave();
+      };
+      document.getElementById("appModalX").onclick = () => document.getElementById("appModal").classList.remove("show");
+      document.getElementById("appModalClose").onclick = () => document.getElementById("appModal").classList.remove("show");
+      document.getElementById("refreshMonBtn").onclick = () => ipc({ cmd: "refresh_monitors" });
+      document.getElementById("pickScreenBtn").onclick = () => ipc({ cmd: "pick_pos" });
+      document.getElementById("centerBtn").onclick = () => {
+        state.config.offset_x = 0;
+        state.config.offset_y = 0;
+        document.getElementById("cOffX").value = 0;
+        document.getElementById("cOffY").value = 0;
+        pushSave();
+      };
+      const nudge = (dx, dy) => {
+        state.config.offset_x += dx;
+        state.config.offset_y += dy;
+        document.getElementById("cOffX").value = state.config.offset_x;
+        document.getElementById("cOffY").value = state.config.offset_y;
+        pushSave();
+      };
+      document.getElementById("nLeft").onclick = () => nudge(-1, 0);
+      document.getElementById("nRight").onclick = () => nudge(1, 0);
+      document.getElementById("nUp").onclick = () => nudge(0, -1);
+      document.getElementById("nDown").onclick = () => nudge(0, 1);
+
+      // Shortcuts & Settings
+      document.querySelectorAll(".hk-set-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const t = getT();
+          showBanner(t.hkBannerT, t.hkBannerD);
+          ipc({ cmd: "capture_hotkey", target: btn.dataset.hk });
+        };
+      });
+      document.querySelectorAll(".hk-clr-btn").forEach((btn) => {
+        btn.onclick = () => ipc({ cmd: "clear_hotkey", target: btn.dataset.hk });
+      });
+      document.querySelectorAll("#themeSeg button").forEach((b) => {
+        b.onclick = () => {
+          state.config.theme = b.dataset.th;
+          document.documentElement.setAttribute("data-theme", b.dataset.th);
+          document.querySelectorAll("#themeSeg button").forEach((x) => x.classList.toggle("active", x === b));
+          pushSave();
+        };
+      });
+      document.getElementById("cfgLang").onchange = (e) => { state.config.lang = e.target.value; applyLang(); updateStatusOnly(); pushSave(); };
+      document.getElementById("cfgShortcuts").onchange = (e) => {
+        state.config.shortcuts_enabled = e.target.checked;
+        document.getElementById("hkDisabledNotice").style.display = e.target.checked ? "none" : "flex";
+        pushSave();
+      };
+      document.getElementById("hkEnableQuickBtn").onclick = () => {
+        state.config.shortcuts_enabled = true;
+        document.getElementById("cfgShortcuts").checked = true;
+        document.getElementById("hkDisabledNotice").style.display = "none";
+        pushSave();
+      };
+      document.getElementById("cfgAutostart").onchange = (e) => { state.config.autostart = e.target.checked; pushSave(); };
+      document.getElementById("cfgAdmin").onchange = (e) => {
+        state.config.run_as_admin = e.target.checked;
+        pushSave();
+        if (e.target.checked && !state.is_admin) ipc({ cmd: "restart_as_admin" });
+      };
+      document.querySelectorAll(".url-btn[data-url]").forEach((b) => {
+        b.onclick = () => ipc({ cmd: "open_url", url: b.dataset.url });
+      });
+      document.getElementById("btnDonate").onclick = () => document.getElementById("donateBanner").classList.add("show");
+      document.getElementById("donateXBtn").onclick = () => document.getElementById("donateBanner").classList.remove("show");
+      document.getElementById("donateCloseBtn").onclick = () => document.getElementById("donateBanner").classList.remove("show");
+      document.getElementById("btnCheckUpdate").onclick = () => {
+        const t = getT();
+        const btn = document.getElementById("btnCheckUpdate");
+        btn.disabled = true;
+        btn.textContent = t.checkingBtn;
+        ipc({ cmd: "check_update" });
+      };
+      document.getElementById("bannerCloseBtn").onclick = () => hideBanner();
+
+      function showBanner(title, desc, closable = false, opts = {}) {
+        document.getElementById("bannerTitle").textContent = title;
+        document.getElementById("bannerDesc").textContent = desc;
+        const actBtn = document.getElementById("bannerActionBtn");
+        const webBtn = document.getElementById("bannerWebBtn");
+        const closeBtn = document.getElementById("bannerCloseBtn");
+        if (opts.downloadUrl) {
+          actBtn.style.display = "inline-flex";
+          actBtn.disabled = false;
+          actBtn.textContent = opts.actionLabel || "Update & Restart";
+          actBtn.onclick = () => {
+            actBtn.disabled = true;
+            actBtn.textContent = getT().downloadingUpd;
+            ipc({ cmd: "download_update", url: opts.downloadUrl });
+          };
+          closeBtn.className = "btn btn-sm";
+        } else {
+          actBtn.style.display = "none";
+          closeBtn.className = "btn btn-sm btn-primary";
+        }
+        if (opts.webUrl) {
+          webBtn.style.display = "inline-flex";
+          webBtn.textContent = opts.webLabel || "Buka Web ↗";
+          webBtn.onclick = () => ipc({ cmd: "open_url", url: opts.webUrl });
+        } else {
+          webBtn.style.display = "none";
+        }
+        document.getElementById("bannerActions").style.display = closable ? "flex" : "none";
+        document.getElementById("modalBanner").classList.add("show");
+      }
+      function hideBanner() { document.getElementById("modalBanner").classList.remove("show"); }
+
+      window.__onRustPos = (x, y) => {
+        if (!state.config) return;
+        state.config.offset_x = x;
+        state.config.offset_y = y;
+        document.getElementById("cOffX").value = x;
+        document.getElementById("cOffY").value = y;
+        document.getElementById("sidePos").textContent = `${x}, ${y}`;
+      };
+      window.__onRustState = (payload) => {
+        hideBanner();
+        customPreviewUrl = "";
+        state.config = payload.config;
+        state.monitors = payload.monitors || [];
+        state.is_admin = !!payload.is_admin;
+        applyStateToUI();
+      };
+      window.__onRustNav = (tab) => {
+        const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+        if (btn) btn.click();
+      };
+      window.__onRustApps = (apps) => {
+        const list = document.getElementById("appList");
+        list.innerHTML = "";
+        if (!apps || apps.length === 0) {
+          list.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">Tidak ada aplikasi terbuka.</div>`;
+          return;
+        }
+        apps.forEach((a) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "app-item";
+          item.innerHTML = `<b style="font-size:12px;">${a.exe}</b><span style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.title}</span>`;
+          item.onclick = () => {
+            state.config.target_exe = a.exe;
+            document.getElementById("cTargetExe").value = a.exe;
+            document.getElementById("appModal").classList.remove("show");
+            pushSave();
+          };
+          list.appendChild(item);
+        });
+      };
+      window.__onRustUpdateResult = (res) => {
+        const t = getT();
+        const btn = document.getElementById("btnCheckUpdate");
+        btn.disabled = false;
+        btn.textContent = t.checkUpdateBtn;
+        if (!res || !res.ok) { showBanner(t.updateErrT, t.updateErrD, true); return; }
+        if (res.hasUpdate) {
+          showBanner(`${t.updateAvailT} (v${res.version})`, res.notes || `Versi baru v${res.version} tersedia.`, true, {
+            downloadUrl: res.downloadUrl, webUrl: res.url, actionLabel: t.updateNowBtn, webLabel: t.openWebBtn
+          });
+        } else {
+          showBanner(t.updateLatestT, t.updateLatestD, true);
+        }
+      };
+      window.__onRustUpdateFailed = (msg) => {
+        const t = getT();
+        showBanner(t.updateErrT, msg || t.updateErrD, true);
+      };
+
+      renderPresets();
+      ipc({ cmd: "ready" });
+    })();
+  </script>
+</body>
+</html>

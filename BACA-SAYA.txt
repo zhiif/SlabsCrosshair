@@ -1,0 +1,14 @@
+Slabs Crosshair v1.0.0
+Overlay Crosshair Presisi & Ringan untuk Windows (Native Rust + Win32)
+
+Fitur Utama:
+- Overlay per-pixel alpha tembus klik (click-through)
+- Preset Pro FPS & kustomisasi bentuk, warna, ukuran, opacity, outline
+- Dukungan upload gambar PNG/JPG/WebP sendiri + opsi pewarnaan outline
+- Multi-monitor, geser X/Y dengan tombol panah keyboard, dan pilih posisi di layar
+- 3 slot profil cepat, sembunyi saat Klik Kanan (ADS), dan filter per game (.exe)
+- Kontrol tampil/sembunyi di Screenshot, Rekam Layar, & Live Streaming (OBS)
+- 8 tombol pintas (shortcut) dengan kombinasi aman Ctrl/Alt/Shift + pengaman master toggle
+
+Oleh Silentia Labs (https://silentialabs.my.id)
+Lisensi: GNU GPL v2 (lihat license.txt)
