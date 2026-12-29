@@ -902,6 +902,18 @@
     </div>
   </div>
 
+  <!-- Update Modal (TwinKey Mouse style) -->
+  <div id="updateBanner" class="banner">
+    <div class="banner-card" style="max-width:390px; text-align:left; padding:18px 20px; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="updTitle" style="font-size:14.5px; font-weight:700;">Update Tersedia!</h3>
+        <button id="updXBtn" class="btn btn-sm" type="button" style="width:28px; padding:0;">✕</button>
+      </div>
+      <p id="updDesc" style="font-size:12px; color:var(--muted); line-height:1.5;"></p>
+      <div id="updFooter" style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border);"></div>
+    </div>
+  </div>
+
   <!-- App Picker Modal -->
   <div id="appModal" class="banner">
     <div class="banner-card" style="max-width:410px; width:100%; text-align:left; padding:16px 18px; gap:10px;">
@@ -1014,9 +1026,11 @@
           af3T: "Multi-Monitor & X/Y/Z", af3D: "Pilih monitor, geser dengan tombol panah, pilih di layar, & hotkey instan.",
           aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update", checkingBtn: "Mengecek...",
           donateModalTitle: "Traktir Americano ☕", donateModalBody: "Slabs Crosshair dibuat gratis dan tanpa iklan agar pengalaman gaming Anda lebih nyaman. Jika aplikasi ini membantu, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek lainnya!", donateClose: "Tutup",
-          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Kamu sudah menggunakan Slabs Crosshair versi terbaru (v1.0.0).",
-          updateAvailT: "Update Tersedia", updateErrT: "Gagal Cek Update", updateErrD: "Tidak dapat terhubung ke server update.",
-          updateNowBtn: "Update & Restart", openWebBtn: "Buka Web ↗", downloadingUpd: "Mengunduh update...",
+          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Anda sudah menggunakan Slabs Crosshair versi terbaru (v1.0.0).",
+          updateAvailT: "Update Tersedia!", updateAvailMsg: "Versi baru v{latest} tersedia (saat ini v{current}). Unduh dan pasang otomatis sekarang?",
+          updateErrT: "Info Update", updateErrD: "Versi saat ini: v{current}. Halaman rilis belum tersedia atau tidak ada koneksi internet. Cek profil GitHub?",
+          updateNowBtn: "Update & Restart", openWebBtn: "Buka GitHub ↗", cancelBtn: "Batal",
+          updDlTitle: "Memperbarui Slabs Crosshair", downloadingUpd: "Sedang mengunduh installer versi terbaru... Mohon tunggu sebentar.",
           hkBannerT: "Tekan Tombol Pintas Baru", hkBannerD: "Tekan tombol atau kombinasi aman seperti Ctrl+F7, Alt+X, atau Shift+F9 (Esc untuk batal)."
         },
         en: {
@@ -1069,8 +1083,10 @@
           aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update", checkingBtn: "Checking...",
           donateModalTitle: "Buy Me an Americano ☕", donateModalBody: "Slabs Crosshair is free and ad-free. If it helps your gaming, consider supporting development with an Americano!", donateClose: "Close",
           updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Slabs Crosshair (v1.0.0).",
-          updateAvailT: "Update Available", updateErrT: "Update Check Failed", updateErrD: "Could not reach the update server.",
-          updateNowBtn: "Update & Restart", openWebBtn: "Open Web ↗", downloadingUpd: "Downloading update...",
+          updateAvailT: "Update Available!", updateAvailMsg: "New version v{latest} is available (current v{current}). Download and install automatically now?",
+          updateErrT: "Update Info", updateErrD: "Current version: v{current}. Release page is unavailable or there is no internet connection. Open GitHub profile?",
+          updateNowBtn: "Update & Restart", openWebBtn: "Open GitHub ↗", cancelBtn: "Cancel",
+          updDlTitle: "Updating Slabs Crosshair", downloadingUpd: "Downloading latest installer... Please wait a moment.",
           hkBannerT: "Press New Shortcut Key", hkBannerD: "Press a key or safe combo like Ctrl+F7, Alt+X, or Shift+F9 (Esc to cancel)."
         }
       };
@@ -1494,23 +1510,69 @@
           list.appendChild(item);
         });
       };
+      function closeUpdateModal() { document.getElementById("updateBanner").classList.remove("show"); }
+      document.getElementById("updXBtn").onclick = closeUpdateModal;
+      function openUpdateModal(title, desc, buttons) {
+        document.getElementById("updTitle").textContent = title;
+        document.getElementById("updDesc").textContent = desc;
+        const foot = document.getElementById("updFooter");
+        foot.innerHTML = "";
+        if (buttons && buttons.length) {
+          foot.style.display = "flex";
+          buttons.forEach((b) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-sm" + (b.primary ? " btn-primary" : "");
+            btn.textContent = b.label;
+            btn.onclick = b.onClick;
+            foot.appendChild(btn);
+          });
+        } else {
+          foot.style.display = "none";
+        }
+        document.getElementById("updateBanner").classList.add("show");
+      }
+
       window.__onRustUpdateResult = (res) => {
         const t = getT();
         const btn = document.getElementById("btnCheckUpdate");
         btn.disabled = false;
         btn.textContent = t.checkUpdateBtn;
-        if (!res || !res.ok) { showBanner(t.updateErrT, t.updateErrD, true); return; }
+        const curVer = "1.0.0";
+        if (!res || !res.ok) {
+          openUpdateModal(t.updateErrT, t.updateErrD.replace("{current}", curVer), [
+            { label: t.cancelBtn, onClick: closeUpdateModal },
+            { label: t.openWebBtn, primary: true, onClick: () => { closeUpdateModal(); ipc({ cmd: "open_url", url: "https://github.com/zhiif/SlabsCrosshair" }); } }
+          ]);
+          return;
+        }
         if (res.hasUpdate) {
-          showBanner(`${t.updateAvailT} (v${res.version})`, res.notes || `Versi baru v${res.version} tersedia.`, true, {
-            downloadUrl: res.downloadUrl, webUrl: res.url, actionLabel: t.updateNowBtn, webLabel: t.openWebBtn
-          });
+          const msg = t.updateAvailMsg.replace("{latest}", res.version).replace("{current}", curVer);
+          if (res.downloadUrl) {
+            openUpdateModal(t.updateAvailT, msg, [
+              { label: t.cancelBtn, onClick: closeUpdateModal },
+              { label: t.updateNowBtn, primary: true, onClick: () => {
+                openUpdateModal(t.updDlTitle, t.downloadingUpd, []);
+                ipc({ cmd: "download_update", url: res.downloadUrl });
+              } }
+            ]);
+          } else {
+            openUpdateModal(t.updateAvailT, msg, [
+              { label: t.cancelBtn, onClick: closeUpdateModal },
+              { label: t.openWebBtn, primary: true, onClick: () => { closeUpdateModal(); ipc({ cmd: "open_url", url: res.url }); } }
+            ]);
+          }
         } else {
-          showBanner(t.updateLatestT, t.updateLatestD, true);
+          openUpdateModal(t.updateLatestT, t.updateLatestD, [
+            { label: "OK", primary: true, onClick: closeUpdateModal }
+          ]);
         }
       };
       window.__onRustUpdateFailed = (msg) => {
         const t = getT();
-        showBanner(t.updateErrT, msg || t.updateErrD, true);
+        openUpdateModal(t.updateErrT, msg || t.updateErrD.replace("{current}", "1.0.0"), [
+          { label: "OK", primary: true, onClick: closeUpdateModal }
+        ]);
       };
 
       renderPresets();
